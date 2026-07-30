@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Calendario de Mantenimiento Edilicio</title>
+<style>
+  :root{
+    --bg: #21252b;
+    --panel: #2a2f36;
+    --panel-2: #313742;
+    --line: #3d434d;
+    --ink: #ece9e2;
+    --ink-muted: #97a0aa;
+    --tanque: #4fb6a8;
+    --matafuego: #d9564f;
+    --fumigacion: #a3b23c;
+    --programado: #e0a93a;
+    --realizado-glow: 0 0 0 2px rgba(255,255,255,0.08) inset;
+    --radius: 6px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family: -apple-system, "Segoe UI", Arial, sans-serif;
+    padding: 28px 22px 60px;
+  }
+  .wrap{max-width:1180px;margin:0 auto;}
+
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    flex-wrap:wrap;
+    gap:14px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom:18px;
+    margin-bottom:22px;
+  }
+  .brand-eyebrow{
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size:11px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--ink-muted);
+    margin:0 0 6px;
+  }
+  h1{
+    margin:0;
+    font-size:26px;
+    font-weight:700;
+    letter-spacing:-0.01em;
+  }
+  .save-indicator{
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size:11px;
+    color:var(--ink-muted);
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:#5a6270;transition:background .3s;}
+  .dot.ok{background:#7fd4a0;}
+
+  /* Tabs styled as hanging folder tabs */
+  .tabs{
+    display:flex;
+    gap:6px;
+    margin-bottom:0;
+  }
+  .tab{
+    position:relative;
+    padding:10px 18px 12px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-bottom:none;
+    border-radius: 8px 8px 0 0;
+    cursor:pointer;
+    font-size:13.5px;
+    font-weight:600;
+    color:var(--ink-muted);
+    display:flex;
+    align-items:center;
+    gap:8px;
+    transform:translateY(4px);
+    transition: transform .15s, color .15s;
+  }
+  .tab .chip{width:8px;height:8px;border-radius:50%;}
+  .tab.active{
+    color:var(--ink);
+    transform:translateY(0);
+    background:var(--panel-2);
+  }
+  .tab.active[data-task="tanque"]{border-top:2px solid var(--tanque);}
+  .tab.active[data-task="matafuego"]{border-top:2px solid var(--matafuego);}
+  .tab.active[data-task="fumigacion"]{border-top:2px solid var(--fumigacion);}
+
+  .panel{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius: 0 8px 8px 8px;
+    padding:22px;
+  }
+
+  .panel-title{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:16px;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .panel-title h2{
+    margin:0;
+    font-size:16px;
+    font-weight:700;
+  }
+  .panel-title .desc{
+    font-size:12px;
+    color:var(--ink-muted);
+    margin-top:3px;
+  }
+
+  .legend{
+    display:flex;
+    gap:16px;
+    font-size:11.5px;
+    color:var(--ink-muted);
+    align-items:center;
+  }
+  .legend span{display:flex;align-items:center;gap:6px;}
+  .swatch{width:13px;height:13px;border-radius:3px;border:1px solid var(--line);}
+  .swatch.empty{background:transparent;}
+  .swatch.prog{background:var(--programado);}
+  .swatch.done{background:var(--task-color, #4fb6a8);}
+
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:12.5px;
+  }
+  th, td{
+    border:1px solid var(--line);
+    text-align:center;
+    padding:0;
+    height:38px;
+  }
+  th{
+    background:var(--panel);
+    color:var(--ink-muted);
+    font-weight:600;
+    font-size:11px;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    padding:8px 4px;
+  }
+  th.building-col, td.building-col{
+    text-align:left;
+    min-width:190px;
+    padding:0 10px;
+  }
+  td.building-col input{
+    width:100%;
+    background:transparent;
+    border:none;
+    color:var(--ink);
+    font-size:13px;
+    font-weight:600;
+    padding:8px 0;
+    outline:none;
+    font-family:inherit;
+  }
+  td.building-col input:focus{color:#fff;}
+  .del-btn{
+    background:none;
+    border:none;
+    color:var(--ink-muted);
+    cursor:pointer;
+    font-size:14px;
+    padding:2px 6px;
+    border-radius:4px;
+    float:right;
+    line-height:1;
+  }
+  .del-btn:hover{color:var(--matafuego); background:rgba(217,86,79,0.12);}
+
+  .cell{
+    cursor:pointer;
+    position:relative;
+    user-select:none;
+  }
+  .cell:hover{background:rgba(255,255,255,0.04);}
+  .cell .mark{
+    display:block;
+    width:20px;
+    height:20px;
+    margin:0 auto;
+    border-radius:5px;
+    border:1.5px solid var(--line);
+    transition: all .12s;
+  }
+  .cell.prog .mark{
+    background:var(--programado);
+    border-color:var(--programado);
+  }
+  .cell.done .mark{
+    background:var(--task-color);
+    border-color:var(--task-color);
+    box-shadow:var(--realizado-glow);
+  }
+  .cell.done .mark::after{
+    content:"✓";
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    height:100%;
+    color:#1a1d22;
+    font-size:12px;
+    font-weight:900;
+  }
+
+  .add-row{
+    margin-top:14px;
+    display:flex;
+    gap:10px;
+    align-items:center;
+  }
+  .add-btn{
+    background:var(--panel);
+    border:1px dashed var(--line);
+    color:var(--ink-muted);
+    padding:9px 14px;
+    border-radius:6px;
+    cursor:pointer;
+    font-size:12.5px;
+    font-weight:600;
+  }
+  .add-btn:hover{color:var(--ink); border-color:var(--ink-muted);}
+
+  .hint{
+    margin-top:16px;
+    font-size:11.5px;
+    color:var(--ink-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    border-top:1px solid var(--line);
+    padding-top:12px;
+  }
+
+  .empty-state{
+    text-align:center;
+    padding:40px 10px;
+    color:var(--ink-muted);
+    font-size:13px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <p class="brand-eyebrow">Gestión de Consorcios / Administración de Edificios</p>
+      <h1>Calendario de Mantenimiento Edilicio</h1>
+    </div>
+    <div class="save-indicator"><span class="dot" id="saveDot"></span><span id="saveText">Cargando...</span></div>
+  </header>
+
+  <div class="tabs" id="tabs">
+    <div class="tab active" data-task="tanque"><span class="chip" style="background:var(--tanque)"></span>Limpieza de Tanques</div>
+    <div class="tab" data-task="matafuego"><span class="chip" style="background:var(--matafuego)"></span>Recarga de Matafuegos</div>
+    <div class="tab" data-task="fumigacion"><span class="chip" style="background:var(--fumigacion)"></span>Fumigación</div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">
+      <div>
+        <h2 id="panelTitle">Limpieza de Tanques</h2>
+        <div class="desc" id="panelDesc">Recomendado cada 6 meses (semestral) según normativa sanitaria habitual.</div>
+      </div>
+      <div class="legend">
+        <span><span class="swatch empty"></span>Pendiente</span>
+        <span><span class="swatch prog"></span>Programado</span>
+        <span><span class="swatch done" id="doneSwatch"></span>Realizado</span>
+      </div>
+    </div>
+
+    <div id="tableHost"></div>
+
+    <div class="add-row">
+      <button class="add-btn" id="addBuildingBtn">+ Agregar edificio</button>
+    </div>
+
+    <div class="hint">Click en una celda para pasar de Pendiente → Programado → Realizado. Los datos se guardan automáticamente y son visibles y editables por cualquiera que abra este mismo enlace.</div>
+  </div>
+
+</div>
+
+<script>
+const MONTHS = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+const TASKS = {
+  tanque: { label:"Limpieza de Tanques", color:"var(--tanque)", desc:"Recomendado cada 6 meses (semestral) según normativa sanitaria habitual." },
+  matafuego: { label:"Recarga de Matafuegos", color:"var(--matafuego)", desc:"Recarga y control anual obligatorio (verificar vencimiento de cada equipo)." },
+  fumigacion: { label:"Fumigación", color:"var(--fumigacion)", desc:"Recomendado cada 3 a 4 meses en áreas comunes, cocina y sala de residuos." }
+};
+
+let state = {
+  buildings: ["Edificio Central", "Torre Norte", "Torre Sur", "Edificio Belgrano", "Edificio Alberdi", "Edificio Sarmiento"],
+  status: {} // status[task][buildingIndex] = array of 12 (0 pendiente,1 programado,2 realizado)
+};
+let activeTask = "tanque";
+const STORAGE_KEY = "calendario-mantenimiento-v1";
+
+function ensureStatusShape(){
+  Object.keys(TASKS).forEach(t=>{
+    if(!state.status[t]) state.status[t] = [];
+    state.buildings.forEach((_, i)=>{
+      if(!state.status[t][i]) state.status[t][i] = new Array(12).fill(0);
+    });
+  });
+}
+
+async function loadState(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, true);
+    if(res && res.value){
+      const parsed = JSON.parse(res.value);
+      if(parsed.buildings && parsed.status){
+        state = parsed;
+      }
+    }
+  }catch(e){
+    console.log("Sin datos guardados todavía, usando valores iniciales.");
+  }
+  ensureStatusShape();
+  setSaveIndicator(true);
+  render();
+}
+
+let saveTimeout;
+async function saveState(){
+  setSaveIndicator(false);
+  clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(async ()=>{
+    try{
+      await window.storage.set(STORAGE_KEY, JSON.stringify(state), true);
+      setSaveIndicator(true);
+    }catch(e){
+      document.getElementById('saveText').textContent = "Error al guardar";
+    }
+  }, 250);
+}
+
+function setSaveIndicator(ok){
+  const dot = document.getElementById('saveDot');
+  const txt = document.getElementById('saveText');
+  if(ok){ dot.classList.add('ok'); txt.textContent = "Guardado"; }
+  else { dot.classList.remove('ok'); txt.textContent = "Guardando..."; }
+}
+
+function switchTab(task){
+  activeTask = task;
+  document.querySelectorAll('.tab').forEach(t=>{
+    t.classList.toggle('active', t.dataset.task === task);
+  });
+  document.getElementById('panelTitle').textContent = TASKS[task].label;
+  document.getElementById('panelDesc').textContent = TASKS[task].desc;
+  document.querySelector('.panel').style.setProperty('--task-color', TASKS[task].color);
+  document.getElementById('doneSwatch').style.setProperty('--task-color', TASKS[task].color);
+  render();
+}
+
+function render(){
+  ensureStatusShape();
+  const host = document.getElementById('tableHost');
+  document.querySelector('.panel').style.setProperty('--task-color', TASKS[activeTask].color);
+
+  if(state.buildings.length === 0){
+    host.innerHTML = '<div class="empty-state">No hay edificios cargados. Agregá el primero con el botón de abajo.</div>';
+    return;
+  }
+
+  let html = '<table><thead><tr><th class="building-col">Edificio</th>';
+  MONTHS.forEach(m => html += `<th>${m}</th>`);
+  html += '</tr></thead><tbody>';
+
+  state.buildings.forEach((b, bi) => {
+    html += `<tr>
+      <td class="building-col">
+        <button class="del-btn" data-del="${bi}" title="Eliminar edificio">×</button>
+        <input type="text" value="${escapeHtml(b)}" data-rename="${bi}">
+      </td>`;
+    for(let m=0; m<12; m++){
+      const val = state.status[activeTask][bi][m];
+      const cls = val === 1 ? 'prog' : val === 2 ? 'done' : '';
+      html += `<td class="cell ${cls}" data-b="${bi}" data-m="${m}"><span class="mark"></span></td>`;
+    }
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  host.innerHTML = html;
+
+  host.querySelectorAll('.cell').forEach(cell=>{
+    cell.addEventListener('click', ()=>{
+      const bi = +cell.dataset.b, m = +cell.dataset.m;
+      const cur = state.status[activeTask][bi][m];
+      const next = (cur + 1) % 3;
+      state.status[activeTask][bi][m] = next;
+      cell.className = 'cell ' + (next===1?'prog':next===2?'done':'');
+      saveState();
+    });
+  });
+
+  host.querySelectorAll('[data-rename]').forEach(inp=>{
+    inp.addEventListener('change', ()=>{
+      const bi = +inp.dataset.rename;
+      state.buildings[bi] = inp.value.trim() || `Edificio ${bi+1}`;
+      saveState();
+    });
+  });
+
+  host.querySelectorAll('[data-del]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const bi = +btn.dataset.del;
+      if(!confirm(`¿Eliminar "${state.buildings[bi]}" de todos los calendarios?`)) return;
+      state.buildings.splice(bi,1);
+      Object.keys(TASKS).forEach(t=> state.status[t].splice(bi,1));
+      saveState();
+      render();
+    });
+  });
+}
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+document.getElementById('addBuildingBtn').addEventListener('click', ()=>{
+  const name = `Edificio ${state.buildings.length + 1}`;
+  state.buildings.push(name);
+  ensureStatusShape();
+  saveState();
+  render();
+});
+
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=> switchTab(tab.dataset.task));
+});
+
+loadState();
+</script>
+</body>
+</html>
